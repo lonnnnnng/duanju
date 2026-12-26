@@ -43,6 +43,17 @@ bash install-duanju.sh
 
 启停操作调用 systemd；检查和更新需要 Python 3。管理脚本默认访问 `http://127.0.0.1:3333`，自定义端口时设置 `DUANJU_SERVICE_URL`。
 
+## 更换下载目录或换盘
+
+下载根目录由 `-out` 或 `DUANJU_OUTPUT_DIR` 决定。把已有下载迁移到新磁盘时：
+
+1. 停止服务；
+2. 保持剧集目录名和文件名不变，把整个下载目录搬到新位置；
+3. 修改 systemd 的 `-out`、`ReadWritePaths` 以及 `data/duanju.json` 里的 `download.directory`；
+4. 启动服务。
+
+服务启动时会把 `data/ui-state.json` 里仍指向旧根目录的分集和合并全集路径改写到当前下载根目录，并同步重建任务 ID、任务顺序和自动合并所需任务。只有旧路径已不存在、新目录下存在同名普通文件且 `.drama-id` 归属一致时才会改写，下载目录外的文件不会被接管。
+
 ## Docker Compose
 
 需要 Docker Engine 和 Compose v2：

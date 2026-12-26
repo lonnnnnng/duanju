@@ -106,6 +106,7 @@ type uiState struct {
 	Dramas      []Drama                      `json:"dramas,omitempty"`
 	LoadedAt    time.Time                    `json:"loadedAt,omitempty"`
 	LastError   string                       `json:"lastError,omitempty"`
+	OutputDir   string                       `json:"outputDir,omitempty"`
 	TaskOrder   []string                     `json:"taskOrder"`
 	Tasks       []*UITask                    `json:"tasks"`
 	MergeStates map[string]*UIMergeState     `json:"merges,omitempty"`
@@ -762,6 +763,7 @@ func (a *UIApp) loadState() {
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	relocated := a.relocateOutputPathsLocked(&state)
 	a.dramas = onlyHongguoDramas(state.Dramas)
 	a.normalizeDramaCovers(a.dramas)
 	a.loadedAt = state.LoadedAt
@@ -781,7 +783,7 @@ func (a *UIApp) loadState() {
 		}
 	}
 	seen := map[string]bool{}
-	changed := len(a.dramas) != len(state.Dramas)
+	changed := relocated || len(a.dramas) != len(state.Dramas)
 	// long: 重启恢复时尚未装载完其他任务，延后回收目录，避免误删仍被排队任务引用的空目录。
 	cleanupDirs := map[string]string{}
 	for id, state := range a.merges {
@@ -961,6 +963,7 @@ func (a *UIApp) saveStateLocked() error {
 	state := uiState{
 		LoadedAt:    a.loadedAt,
 		LastError:   a.lastError,
+		OutputDir:   a.cfg.OutputDir,
 		TaskOrder:   append([]string(nil), a.taskOrder...),
 		Tasks:       make([]*UITask, 0, len(a.tasks)),
 		MergeStates: cloneMergeStates(a.merges),
